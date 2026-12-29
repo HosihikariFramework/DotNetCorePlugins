@@ -12,9 +12,9 @@
 [ci-badge]: https://github.com/natemcmaster/DotNetCorePlugins/workflows/CI/badge.svg
 [codecov]: https://codecov.io/gh/natemcmaster/DotNetCorePlugins
 [codecov-badge]: https://codecov.io/gh/natemcmaster/DotNetCorePlugins/branch/main/graph/badge.svg?token=l6uSsHZ8nA
-[nuget]: https://www.nuget.org/packages/McMaster.NETCore.Plugins/
-[nuget-badge]: https://img.shields.io/nuget/v/McMaster.NETCore.Plugins.svg?style=flat-square
-[nuget-download-badge]: https://img.shields.io/nuget/dt/McMaster.NETCore.Plugins?style=flat-square
+[nuget]: https://www.nuget.org/packages/Hosihikari.McMaster.NETCore.Plugins/
+[nuget-badge]: https://img.shields.io/nuget/vpre/Hosihikari.McMaster.NETCore.Plugins.svg?style=flat-square
+[nuget-download-badge]: https://img.shields.io/nuget/dt/Hosihikari.McMaster.NETCore.Plugins?style=flat-square
 
 
 This project provides API for loading .NET assemblies dynamically, executing them as extensions to the main application, and finding and **isolating** the dependencies of the plugin from the main application. It allows fine-grained control over
@@ -22,7 +22,7 @@ assembly isolation and type sharing. Read [more details about type sharing below
 
 > **Note**
 >
-> 2.0+ of library supports .NET 8. If you still need .NET < 8 support, look for an old 1.* version of this library.
+> This fork targets .NET 10. Upstream 2.x supports .NET 8; if you still need .NET < 8 support, look for an old 1.* version of the upstream library.
 
 Blog post introducing this project, July 25, 2018: [.NET Core Plugins: Introducing an API for loading .dll files (and their dependencies) as 'plugins'](https://natemcmaster.com/blog/2018/07/25/netcore-plugins/).
 
@@ -33,10 +33,10 @@ was released, and it added stdlib API to improve assembly loading. If you are in
 
 ## Getting started
 
-Install the [`McMaster.NETCore.Plugins` NuGet package.][nuget]
+Install the [`Hosihikari.McMaster.NETCore.Plugins` NuGet package.][nuget]
 
 ```
-dotnet add package McMaster.NETCore.Plugins
+dotnet add package Hosihikari.McMaster.NETCore.Plugins --prerelease
 ```
 
 The main API to use is `PluginLoader.CreateFromAssemblyFile`.
@@ -52,7 +52,7 @@ PluginLoader.CreateFromAssemblyFile(
 * sharedTypes = a list of types which the loader should ensure are unified. (See [What is a shared type?](#shared-types))
 * isUnloadable = Allow this plugin to be unloaded from memory at some point in the future. (Requires ensuring that you have cleaned up all usages of types from the plugin before unloading actually happens.)
 
-See example projects in [samples/](./samples/) for more detailed, example usage.
+See example projects in the upstream [samples/](https://github.com/natemcmaster/DotNetCorePlugins/tree/main/samples/) for more detailed, example usage.
 
 ## Usage
 
@@ -119,7 +119,7 @@ dotnet publish MyPlugin1.csproj --output plugins/MyPlugin1/
 
 An implementation of a host which finds and loads this plugin might look like this. This sample uses reflection to find
 all types in plugins which implement `IPlugin`, and then initializes the types' parameter-less constructors.
-This is just one way to implement a host. More examples of how to use plugins can be found in [samples/](./samples/).
+This is just one way to implement a host. More examples of how to use plugins can be found in the upstream [samples/](https://github.com/natemcmaster/DotNetCorePlugins/tree/main/samples/).
 
 ```csharp
 using McMaster.NETCore.Plugins;
@@ -165,7 +165,7 @@ By default, each instance of `PluginLoader` represents a unique collection of as
 This can make it difficult to use the plugin if you want to pass information from plugin to the host and vice versa.
 Shared types allow you define the kinds of objects that will be passed between plugin and host.
 
-For example, let's say you have a simple host app like [samples/hello-world/](./samples/hello-world/), and
+For example, let's say you have a simple host app like the upstream [samples/hello-world/](https://github.com/natemcmaster/DotNetCorePlugins/tree/main/samples/hello-world), and
 two plugins which were compiled with a reference `interface IPlugin`. This interface comes from `Contracts.dll`.
 When the application runs, by default, each plugin and the host will have their own version of `Contracts.dll`
 which .NET will keep isolated.
@@ -183,9 +183,10 @@ Read [even more details about shared types here](./docs/what-are-shared-types.md
 
 ## Support for MVC and Razor
 
-A common usage for plugins is to load class libraries that contain MVC controllers or Razor Pages. You can
-set up an ASP.NET Core to load controllers and views from a plugin using the `McMaster.NETCore.Plugins.Mvc`
-package.
+A common usage for plugins is to load class libraries that contain MVC controllers or Razor Pages. Upstream
+supports this through the `McMaster.NETCore.Plugins.Mvc` package. The source project remains in
+`src/Plugins.Mvc/`, but this fork does not include it in `DotNetCorePlugins.sln` or its publish workflow, so
+use the upstream package.
 
 ```
 dotnet add package McMaster.NETCore.Plugins.Mvc
@@ -208,7 +209,7 @@ public class Startup
 }
 ```
 
-See example projects in [samples/aspnetcore-mvc/](./samples/aspnetcore-mvc/) for more detailed, example usage.
+See the upstream example in [samples/aspnetcore-mvc/](https://github.com/natemcmaster/DotNetCorePlugins/tree/main/samples/aspnetcore-mvc) for more detailed, example usage.
 
 ## Reflection
 
@@ -233,7 +234,7 @@ Read [this post written by .NET Core engineers](https://github.com/dotnet/corecl
 
 ## Overriding the Default Load Context
 
-Under the hood, DotNetCorePlugins is using a .NET API called [ApplicationLoadContext][alc-api].
+Under the hood, DotNetCorePlugins is using a .NET API called [AssemblyLoadContext][alc-api].
 This creates a scope for resolving assemblies. By default, `PluginLoader` will create a new context
 and fallback to a **default context** if it cannot find an assembly or if type sharing is enabled.
 The default fallback context is inferred when `PluginLoader` is instantiated. In certain advanced scenarios,
